@@ -42,8 +42,12 @@ class ThreadState {
       error: error == _keep ? this.error : error as String?,
       sending: sending ?? this.sending,
       echo: echo == _keep ? this.echo : echo as String?,
-      uploadProgress:
-          uploadProgress == _keep ? this.uploadProgress : uploadProgress as double?,
+      // `num`, pas `double` : un `0` ecrit tel quel est un entier en Dart,
+      // et le transtypage en `double?` plantait le debut de chaque envoi
+      // de photo ou de vocal, avant meme que la requete parte.
+      uploadProgress: uploadProgress == _keep
+          ? this.uploadProgress
+          : (uploadProgress as num?)?.toDouble(),
     );
   }
 
@@ -125,6 +129,27 @@ class ThreadController extends StateNotifier<ThreadState> {
     }
   }
 
+  /// Ce qu'on affiche quand l'erreur ne vient pas du reseau.
+  static const unexpectedFailure =
+      "L'envoi n'a pas pu se faire. Réessayez dans un instant.";
+
+  /// Remet l'ecran en etat de servir apres un echec, quel qu'il soit.
+  ///
+  /// Seules les erreurs d'API etaient rattrapees : n'importe quelle autre
+  /// laissait `sending` a vrai pour toujours, et l'ecran fige sur
+  /// « Envoi… » jusqu'a ce qu'on quitte le fil.
+  bool _failed(Object error) {
+    if (mounted) {
+      state = state.copyWith(
+        sending: false,
+        echo: null,
+        uploadProgress: null,
+        error: error is ApiException ? error.message : unexpectedFailure,
+      );
+    }
+    return false;
+  }
+
   Future<bool> sendText(String body) async {
     final text = body.trim();
     if (text.isEmpty) return false;
@@ -142,17 +167,14 @@ class ThreadController extends StateNotifier<ThreadState> {
       await _load();
       if (mounted) state = state.copyWith(sending: false, echo: null);
       return true;
-    } on ApiException catch (error) {
-      if (mounted) {
-        state = state.copyWith(sending: false, echo: null, error: error.message);
-      }
-      return false;
+    } catch (error) {
+      return _failed(error);
     }
   }
 
   Future<bool> sendImages(List<UploadFile> images) async {
     if (images.isEmpty) return false;
-    state = state.copyWith(sending: true, uploadProgress: 0, error: null);
+    state = state.copyWith(sending: true, uploadProgress: 0.0, error: null);
     try {
       // Une photo par requete. Six photos dans un seul envoi depassaient a
       // coup sur la limite de duree de l'hebergeur sur un reseau mobile,
@@ -181,20 +203,13 @@ class ThreadController extends StateNotifier<ThreadState> {
       await _load();
       if (mounted) state = state.copyWith(sending: false, uploadProgress: null);
       return true;
-    } on ApiException catch (error) {
-      if (mounted) {
-        state = state.copyWith(
-          sending: false,
-          uploadProgress: null,
-          error: error.message,
-        );
-      }
-      return false;
+    } catch (error) {
+      return _failed(error);
     }
   }
 
   Future<bool> sendAudio(UploadFile audio, int seconds) async {
-    state = state.copyWith(sending: true, uploadProgress: 0, error: null);
+    state = state.copyWith(sending: true, uploadProgress: 0.0, error: null);
     final before = _lastMineId();
     try {
       try {
@@ -213,11 +228,8 @@ class ThreadController extends StateNotifier<ThreadState> {
       await _load();
       if (mounted) state = state.copyWith(sending: false, uploadProgress: null);
       return true;
-    } on ApiException catch (error) {
-      if (mounted) {
-        state = state.copyWith(sending: false, uploadProgress: null, error: error.message);
-      }
-      return false;
+    } catch (error) {
+      return _failed(error);
     }
   }
 

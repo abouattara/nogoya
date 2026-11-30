@@ -1,7 +1,10 @@
 import 'package:binogoya/core/models/message.dart';
 import 'package:binogoya/core/models/paginated.dart';
 import 'package:binogoya/core/models/user.dart';
+import 'dart:typed_data';
+
 import 'package:binogoya/core/network/api_exception.dart';
+import 'package:binogoya/core/network/wrapped_multipart.dart';
 import 'package:binogoya/features/messaging/messaging_repository.dart';
 import 'package:binogoya/features/messaging/thread_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,6 +39,27 @@ class _Repo implements MessagingRepository {
   @override
   Future<void> markRead(int conversationId) async {}
 
+  /// Ce que font les envois de fichiers : reussir, ou lever [failWith].
+  Object? failWith;
+
+  Future<Message> _upload(void Function(int, int)? onProgress) async {
+    if (failWith != null) throw failWith!;
+    onProgress?.call(50, 100);
+    onProgress?.call(100, 100);
+    thread = [...thread, mine(thread.length + 1)];
+    return thread.last;
+  }
+
+  @override
+  Future<Message> sendImages(int conversationId, List<UploadFile> images,
+          {String body = '', void Function(int sent, int total)? onProgress}) =>
+      _upload(onProgress);
+
+  @override
+  Future<Message> sendAudio(int conversationId, UploadFile audio, int seconds,
+          {void Function(int sent, int total)? onProgress}) =>
+      _upload(onProgress);
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -66,5 +90,55 @@ void main() {
     expect(ok, isFalse);
     expect(controller.state.error, isNotNull);
     controller.dispose();
+  });
+
+  final photo = UploadFile(field: 'images', filename: 'p.jpg', bytes: Uint8List(2000));
+  final voice = UploadFile(field: 'audios', filename: 'vocal.m4a', bytes: Uint8List(2000));
+
+  test("une photo part, et l'écran est rendu", () async {
+    // La remise a zero de la progression plantait avant la requete :
+    // on choisissait une photo, et rien ne se passait.
+    final repo = _Repo([mine(1)]);
+    final controller = ThreadController(repo, 1);
+    await Future<void>.delayed(Duration.zero);
+
+    final ok = await controller.sendImages([photo]);
+
+    expect(ok, isTrue);
+    expect(controller.state.sending, isFalse);
+    expect(controller.state.uploadProgress, isNull);
+    expect(repo.thread, hasLength(2));
+    controller.dispose();
+  });
+
+  test("un vocal part, et l'écran n'est plus figé sur l'envoi", () async {
+    final repo = _Repo([mine(1)]);
+    final controller = ThreadController(repo, 1);
+    await Future<void>.delayed(Duration.zero);
+
+    final ok = await controller.sendAudio(voice, 7);
+
+    expect(ok, isTrue);
+    expect(controller.state.sending, isFalse);
+    expect(repo.thread, hasLength(2));
+    controller.dispose();
+  });
+
+  test("une erreur qui ne vient pas du réseau rend quand même la main", () async {
+    final repo = _Repo([mine(1)])..failWith = StateError('imprévu');
+    final controller = ThreadController(repo, 1);
+    await Future<void>.delayed(Duration.zero);
+
+    final ok = await controller.sendAudio(voice, 7);
+
+    expect(ok, isFalse);
+    expect(controller.state.sending, isFalse);
+    expect(controller.state.uploadProgress, isNull);
+    expect(controller.state.error, ThreadController.unexpectedFailure);
+    controller.dispose();
+  });
+
+  test('la progression accepte un entier', () {
+    expect(const ThreadState().copyWith(uploadProgress: 0).uploadProgress, 0.0);
   });
 }

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
@@ -116,16 +117,31 @@ class _VoiceRecorderBarState extends State<VoiceRecorderBar> {
     if (_sending) return;
     _ticker?.cancel();
     setState(() => _sending = true);
-    final path = await _recorder.stop();
-    if (path == null) {
-      widget.onCancel();
+    final String? path;
+    final Uint8List bytes;
+    try {
+      // Le micro peut ne pas rendre la main : on ne l'attend pas plus de
+      // quelques secondes, sinon la barre resterait sur « Envoi… ».
+      path = await _recorder.stop().timeout(const Duration(seconds: 5));
+      if (path == null) {
+        widget.onCancel();
+        return;
+      }
+      bytes = await File(path).readAsBytes();
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _sending = false;
+          _recording = false;
+          _error = "Le vocal n'a pas pu être enregistré. Réessayez.";
+        });
+      }
       return;
     }
     // Moins d'une seconde, c'est un appui par erreur : on n'envoie pas un
     // vocal vide, que le serveur refuserait de toute façon.
     final seconds = _seconds < 1 ? 1 : _seconds;
     final file = File(path);
-    final bytes = await file.readAsBytes();
     if (bytes.length < 1000) {
       widget.onCancel();
       return;

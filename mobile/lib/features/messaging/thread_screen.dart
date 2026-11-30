@@ -95,19 +95,32 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
     );
     if (picked.isEmpty) return;
 
+    // Une photo illisible (fichier dans le nuage pas encore telecharge,
+    // format que le compresseur refuse) faisait echouer la fonction en
+    // silence : on choisissait, et rien ne se passait.
     final files = <UploadFile>[];
-    for (final image in picked) {
-      final raw = await image.readAsBytes();
-      final fitted = await fitPhotoToBudget(raw, UploadBudget.chatPhotoBytes);
-      files.add(
-        UploadFile(
-          field: 'images',
-          filename: image.name,
-          bytes: fitted,
-          // Recompressee, c'est du JPEG ; intacte, elle garde son type.
-          contentType: identical(fitted, raw) ? (image.mimeType ?? 'image/jpeg') : 'image/jpeg',
-        ),
-      );
+    try {
+      for (final image in picked) {
+        final raw = await image.readAsBytes();
+        final fitted = await fitPhotoToBudget(raw, UploadBudget.chatPhotoBytes);
+        files.add(
+          UploadFile(
+            field: 'images',
+            filename: image.name,
+            bytes: fitted,
+            // Recompressee, c'est du JPEG ; intacte, elle garde son type.
+            contentType: identical(fitted, raw) ? (image.mimeType ?? 'image/jpeg') : 'image/jpeg',
+          ),
+        );
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          const SnackBar(content: Text("Cette photo n'a pas pu être lue. Choisissez-en une autre.")),
+        );
+      return;
     }
     _stickToBottom = true;
     await ref.read(threadProvider(widget.conversationId).notifier).sendImages(files);
