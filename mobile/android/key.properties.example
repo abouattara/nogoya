@@ -1,0 +1,11 @@
+# Copiez ce fichier en `key.properties` (même dossier) et remplissez-le.
+# `key.properties` est ignoré par git : il ne doit jamais être commité,
+# pas plus que le fichier .jks lui-même.
+#
+# La clé se range HORS du dépôt, et une copie de la clé et de son mot de
+# passe se garde ailleurs que sur ce PC.
+storeFile=C:/Users/Administrator/binogoya-keys/binogoya-upload.jks
+keyAlias=binogoya
+storePassword=sP8C1xyC1
+# Facultatif : identique au précédent pour un magasin PKCS12 (le défaut).
+keyPassword=
