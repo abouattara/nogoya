@@ -4,7 +4,7 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView
 
-from apps.accounts.api import LoginView, LogoutView, MeView, RegisterView
+from apps.accounts.api import DeleteAccountView, LoginView, LogoutView, MeView, RegisterView
 from apps.analytics.api import DiscoveryViewSet
 from apps.catalog.api import (
     CategoryViewSet,
@@ -39,6 +39,7 @@ urlpatterns = [
     path("auth/refresh/", TokenRefreshView.as_view(), name="auth-refresh"),
     path("auth/logout/", LogoutView.as_view(), name="auth-logout"),
     path("auth/me/", MeView.as_view(), name="auth-me"),
+    path("auth/delete-account/", DeleteAccountView.as_view(), name="auth-delete-account"),
     path("schema/", SpectacularAPIView.as_view(), name="schema"),
     path("docs/", SpectacularSwaggerView.as_view(url_name="api:schema"), name="docs"),
     path("", include(router.urls)),

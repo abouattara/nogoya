@@ -53,7 +53,9 @@ class AccountScreen extends ConsumerWidget {
       );
     }
 
-    final pending = session.canModerate ? ref.watch(pendingSummaryProvider) : null;
+    final pending = session.canModerate
+        ? ref.watch(pendingSummaryProvider)
+        : null;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Mon compte')),
@@ -137,9 +139,25 @@ class AccountScreen extends ConsumerWidget {
               onPressed: () => _confirmSignOut(context, ref),
               icon: const Icon(Icons.logout, size: 18),
               label: const Text('Se déconnecter'),
-              style: OutlinedButton.styleFrom(foregroundColor: AppColors.dangerFg),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.dangerFg,
+              ),
             ),
           ),
+          // Un compte d'équipe se gère depuis l'administration ; le serveur
+          // refuserait de toute façon.
+          if (!session.canModerate) ...[
+            const SizedBox(height: 8),
+            Center(
+              child: TextButton(
+                onPressed: () => context.push('/compte/supprimer'),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.foregroundMuted,
+                ),
+                child: const Text('Supprimer mon compte'),
+              ),
+            ),
+          ],
           const SizedBox(height: 32),
         ],
       ),

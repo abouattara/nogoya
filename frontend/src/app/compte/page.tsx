@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/Input";
 import { ErrorState, Skeleton } from "@/components/ui/Feedback";
 import { RequireAuth } from "@/components/providers/RequireAuth";
 import { DiscoverySections } from "@/components/discovery/DiscoverySections";
+import { DeleteAccountSection } from "@/components/account/DeleteAccountSection";
 import { apiFetch } from "@/lib/client-api";
 import type { Me } from "@/lib/types";
 
@@ -45,6 +46,7 @@ export default function AccountPage() {
 
           <h2 className="mb-3 text-lg font-semibold">Mes informations</h2>
           <ProfileForm />
+          <DeleteAccountSection />
         </div>
       )}
     </RequireAuth>

@@ -15,6 +15,10 @@ export function Footer() {
           <Link href="/conditions" className="underline underline-offset-2 hover:text-foreground">
             Conditions et politique d&apos;utilisation
           </Link>
+          {" · "}
+          <Link href="/suppression-compte" className="underline underline-offset-2 hover:text-foreground">
+            Supprimer son compte
+          </Link>
         </p>
       </div>
     </footer>

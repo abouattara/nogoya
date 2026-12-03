@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/account/account_screen.dart';
+import '../features/account/delete_account_screen.dart';
 import '../features/auth/login_screen.dart';
 import '../features/auth/register_screen.dart';
 import '../features/catalog/catalog_screen.dart';
@@ -82,7 +83,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/demande-envoyee',
         parentNavigatorKey: _rootKey,
-        builder: (context, state) => RequestSentScreen(threadId: state.extra as int?),
+        builder: (context, state) =>
+            RequestSentScreen(threadId: state.extra as int?),
       ),
       GoRoute(
         path: '/demandes',
@@ -127,6 +129,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/inscription',
         parentNavigatorKey: _rootKey,
         builder: (context, state) => const RegisterScreen(),
+      ),
+      GoRoute(
+        path: '/compte/supprimer',
+        parentNavigatorKey: _rootKey,
+        builder: (context, state) => const DeleteAccountScreen(),
       ),
       GoRoute(
         path: '/conditions',

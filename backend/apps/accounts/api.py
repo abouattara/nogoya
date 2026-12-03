@@ -6,7 +6,8 @@ from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView
 
-from .serializers import MeSerializer, RegisterSerializer
+from .serializers import DeleteAccountSerializer, MeSerializer, RegisterSerializer
+from .services import delete_account, is_team_account
 
 
 class RegisterView(generics.CreateAPIView):
@@ -58,3 +59,28 @@ class MeView(generics.RetrieveUpdateAPIView):
 
     def get_object(self):
         return self.request.user
+
+
+class DeleteAccountView(APIView):
+    """Supprime le compte de la personne connectée, et lui seul.
+
+    Le compte visé n'est jamais lu dans la requête : c'est celui du jeton.
+    Le mot de passe est redemandé, pour qu'un téléphone resté ouvert ou un
+    jeton volé ne suffise pas à effacer un compte. La limite de débit est
+    celle de la connexion : c'est un essai de mot de passe comme un autre.
+    """
+
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = "auth"
+
+    def post(self, request):
+        user = request.user
+        if is_team_account(user):
+            return Response(
+                {"detail": "Un compte d'équipe se supprime depuis l'administration."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        serializer = DeleteAccountSerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        delete_account(user)
+        return Response(status=status.HTTP_204_NO_CONTENT)

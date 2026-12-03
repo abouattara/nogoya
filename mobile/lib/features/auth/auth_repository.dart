@@ -20,7 +20,10 @@ class AuthRepository {
   final TokenStore _tokens;
 
   /// Ouvre une session et garde les deux jetons.
-  Future<CurrentUser> login({required String phone, required String password}) async {
+  Future<CurrentUser> login({
+    required String phone,
+    required String password,
+  }) async {
     final data = await _api.post<Map<String, dynamic>>(
       '/auth/login/',
       data: {'phone': phone, 'password': password},
@@ -89,10 +92,26 @@ class AuthRepository {
     await _tokens.clear();
     if (refresh == null) return;
     try {
-      await _api.post<Map<String, dynamic>>('/auth/logout/', data: {'refresh': refresh});
+      await _api.post<Map<String, dynamic>>(
+        '/auth/logout/',
+        data: {'refresh': refresh},
+      );
     } on Exception {
       // Deconnecte localement : c'est ce qui compte pour la personne.
     }
+  }
+
+  /// Supprime le compte connecte, apres confirmation du mot de passe.
+  ///
+  /// Le serveur ne lit aucun identifiant dans la requete : il supprime le
+  /// compte du jeton. Les jetons ne servent plus a rien ensuite, on les
+  /// efface ; en cas d'erreur (mauvais mot de passe), la session reste.
+  Future<void> deleteAccount({required String password}) async {
+    await _api.post<dynamic>(
+      '/auth/delete-account/',
+      data: {'password': password},
+    );
+    await _tokens.clear();
   }
 
   Future<void> _storeTokens(Map<String, dynamic> data) async {
@@ -104,5 +123,8 @@ class AuthRepository {
 }
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
-  return AuthRepository(ref.watch(apiClientProvider), ref.watch(tokenStoreProvider));
+  return AuthRepository(
+    ref.watch(apiClientProvider),
+    ref.watch(tokenStoreProvider),
+  );
 });

@@ -24,7 +24,9 @@ ne sont pas négociables :
 
 Ce qui survit toujours : les catégories et leurs critères, les sources
 d'import autorisées, les comptes d'équipe, et les acceptations des
-conditions des comptes conservés.
+conditions des comptes conservés. Celles des comptes purgés partent avec
+eux : un compte de test n'a pas de trace juridique à garder, alors que la
+suppression d'un vrai compte (`apps.accounts.services`) garde la sienne.
 
 Les fichiers (photos, vocaux, pièces jointes) ne partent pas avec les
 lignes : Django laisse les octets derrière lui. Enchaînez toujours avec :
@@ -38,6 +40,7 @@ from django.db.models import Q
 
 from apps.analytics.models import ContactEvent, ProductView, SearchEvent
 from apps.catalog.models import Favorite, Product
+from apps.legal.models import TermsAcceptance
 from apps.core.management.commands.seed_demo import DEMO_PHONES
 from apps.live.models import LiveSession
 from apps.messaging.models import Conversation, Message
@@ -185,6 +188,7 @@ class Command(BaseCommand):
             conversations.delete()
             lives.delete()
             searches.delete()
+            TermsAcceptance.objects.filter(user__in=deletable).delete()
             deletable.delete()
 
         return {"counts": counts, "protected": protected, "phones": phones, "execute": execute}
@@ -229,6 +233,7 @@ class Command(BaseCommand):
             ContactEvent.objects.all().delete()
             SearchEvent.objects.all().delete()
             Notification.objects.all().delete()
+            TermsAcceptance.objects.filter(user__in=deletable).delete()
             deletable.delete()
 
         return {"counts": counts, "protected": protected, "phones": phones, "execute": execute}

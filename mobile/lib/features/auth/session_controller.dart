@@ -60,6 +60,13 @@ class SessionController extends StateNotifier<SessionState> {
     state = const SessionState.signedOut();
   }
 
+  /// Supprime le compte. Ne change l'état qu'une fois le serveur d'accord.
+  Future<void> deleteAccount({required String password}) async {
+    await _auth.deleteAccount(password: password);
+    if (!mounted) return;
+    state = const SessionState.signedOut();
+  }
+
   /// Appele quand le rafraichissement a echoue pour de bon.
   void forgetSession() {
     if (!mounted) return;
@@ -79,7 +86,9 @@ class SessionController extends StateNotifier<SessionState> {
   }
 }
 
-final sessionProvider = StateNotifierProvider<SessionController, SessionState>((ref) {
+final sessionProvider = StateNotifierProvider<SessionController, SessionState>((
+  ref,
+) {
   final controller = SessionController(ref);
   // Le client HTTP previent ici quand un refresh a definitivement echoue.
   ref.listen<int>(sessionLostProvider, (_, _) => controller.forgetSession());
