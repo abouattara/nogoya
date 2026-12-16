@@ -188,7 +188,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                 sliver: SliverToBoxAdapter(
                   child: Text(
-                    '${state.count} bien${state.count > 1 ? 's' : ''} a louer',
+                    '${state.count} bien${state.count > 1 ? 's' : ''} à louer',
                     style: const TextStyle(
                       fontSize: 13,
                       color: AppColors.foregroundMuted,
